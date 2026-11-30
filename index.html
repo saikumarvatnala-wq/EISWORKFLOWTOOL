@@ -686,15 +686,15 @@ async function dlNlPpt(){var d=NLD;if(!d)return;if(typeof PptxGenJS==="undefined
 /*NLEND*/
 /*NF*/
 var NFD=[],nfOpen=false;
-async function notify(o,text,spx){try{if(!prof||!uid||!text||role==="cust")return;var ar=prof.role==="cfd"?"cfd":"spec",fr=ar==="cfd"?"spec":"cfd",cur=await readJ(NIL,"_notifications.json",1);if(!cur)return;
+async function notify(o,text,spx){try{if(!prof||!uid||!text)return;var ar=role==="cust"?"cust":prof.role==="cfd"?"cfd":"spec",fr=ar==="cfd"?"spec":ar==="spec"?"cfd":"staff",cur=await readJ(NIL,"_notifications.json",1);if(!cur)return;
  var it=(cur.items||[]).concat([{id:Date.now()+"_"+Math.random().toString(36).slice(2,6),at:new Date().toISOString(),by:uid,byName:nice(prof.name||prof.email||""),byRole:ar,for:fr,cust:o?o.id:"",custName:o?o.n:"",sp:o?(o.sp||""):(spx||""),text:String(text).slice(0,300)}]).slice(-300);
  var r=await writeJson(NIL,"_notifications.json",{items:it});if(!r.error){NFD=it;nfBadge()}}catch(x){}}
 function nfSeenT(){try{return localStorage.getItem("eis_nf_"+uid)||""}catch(x){return ""}}
 function nfVt(){return role==="cust"?"cust":(prof&&prof.role==="cfd"?"cfd":"spec")}
-function nfMine(){var vt=nfVt();if(vt==="cust")return [];return NFD.filter(x=>x.by!==uid&&(x.for==="cfd"?vt==="cfd":vt==="spec"&&(!x.sp||x.sp===uid))).slice().reverse()}
+function nfMine(){var vt=nfVt();if(vt==="cust")return [];return NFD.filter(x=>x.by!==uid&&(x.for==="staff"?(vt==="cfd"||!x.sp||x.sp===uid):x.for==="cfd"?vt==="cfd":vt==="spec"&&(!x.sp||x.sp===uid))).slice().reverse()}
 function nfUnread(){var t=nfSeenT();return nfMine().filter(x=>x.at>t).length}
 function nfBell(){if(role==="cust"||!prof)return "";var n=nfUnread();return '<button class="sm bell" data-a="nf" aria-label="Notifications" title="Notifications">&#128276;<i class="nfb" id="nfb"'+(n?'':' style="display:none"')+'>'+n+'</i></button>'}
-function nfInner(){var L=nfMine().slice(0,40),t=nfSeenT();return L.length?L.map(x=>'<div class="nfi'+(x.at>t?' u':'')+'"><b>'+e(x.byName||"Someone")+'</b> <span class="mut">('+(x.byRole==="cfd"?"CFD":"EIS Specialist")+')</span>'+(x.cust?' \u00b7 <button class="sm" data-a="nfgo" data-c="'+e(x.cust)+'">'+e(x.custName||"Open")+'</button>':"")+'<div>'+e(x.text)+'</div><small>'+e(new Date(x.at).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"}))+'</small></div>').join(""):'<div class="mut">No notifications yet.</div>'}
+function nfInner(){var L=nfMine().slice(0,40),t=nfSeenT();return L.length?L.map(x=>'<div class="nfi'+(x.at>t?' u':'')+'"><b>'+e(x.byName||"Someone")+'</b> <span class="mut">('+(x.byRole==="cfd"?"CFD":x.byRole==="cust"?"Customer":"EIS Specialist")+')</span>'+(x.cust?' \u00b7 <button class="sm" data-a="nfgo" data-c="'+e(x.cust)+'">'+e(x.custName||"Open")+'</button>':"")+'<div>'+e(x.text)+'</div><small>'+e(new Date(x.at).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"}))+'</small></div>').join(""):'<div class="mut">No notifications yet.</div>'}
 function nfPanel(){if(!nfOpen||role==="cust"||!prof)return "";return '<div class="nfp noprint" id="nfp" role="dialog" aria-label="Notifications"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>Notifications</b><span><button class="sm" data-a="nfread">Mark all as read</button> <button class="sm" data-a="nf" aria-label="Close notifications">&times;</button></span></div><div id="nfpl">'+nfInner()+'</div></div>'}
 function nfBadge(){var b=document.getElementById("nfb");if(b){var n=nfUnread();b.textContent=n;b.style.display=n?"":"none"}var l=document.getElementById("nfpl");if(l)l.innerHTML=nfInner()}
 function nfSeen(){try{localStorage.setItem("eis_nf_"+uid,new Date().toISOString())}catch(x){}nfBadge()}
@@ -705,6 +705,11 @@ setInterval(()=>{if(role&&role!=="cust"&&prof)loadNf()},60000);
  var _lr=logRc;logRc=async function(o,en){var r=await _lr.apply(this,arguments);try{if(en&&en.length)notify(o,"Report Card updated: "+more(en.map(x=>(x.lb||x.fld)+": "+cut(x.f||"blank",30)+" \u2192 "+cut(x.t||"blank",30)),3))}catch(x){}return r};
  var _ac=addCust;addCust=async function(){var nm=((document.getElementById("fn")||{}).value||"").trim(),sp=(document.getElementById("fsp")||{}).value||"",r=await _ac.apply(this,arguments);if(/^Customer added/.test(msg||""))notify(null,"New customer added: "+nm,sp);return r};
  var _gu=gUp;gUp=async function(files){var nm=Array.from(files||[]).map(f=>f.name),r=await _gu.apply(this,arguments);if(/ uploaded$/.test(msg||""))notify(null,"Uploaded to EIS User Guide: "+more(nm,3));return r};
+ var _up=upl;upl=async function(o,i,file){var nm=file&&file.name,r=await _up.apply(this,arguments);if(/^Document attached/.test(msg||""))notify(o,"Document uploaded for "+((ST[i]||[])[1]||"a milestone")+": "+nm);return r};
+ var _iu=itUp;itUp=async function(f){var o=O[cid],k=itK,nm=f&&f.name,r=await _iu.apply(this,arguments);if(msg==="File attached"&&o){var q=String(k||"").split("_");notify(o,"File uploaded for "+q[0]+"."+((+q[1]||0)+1)+": "+nm)}return r};
+ var _if=ifUp;ifUp=async function(f){var k=ifK,nm=f&&f.name,r=await _if.apply(this,arguments);if(msg==="Form added"){var q=String(k||"").split("_");notify(null,"Form added for "+q[0]+"."+((+q[1]||0)+1)+": "+nm)}return r};
+ var _su=stdUp;stdUp=async function(f){var c=stdK,nm=f&&f.name,r=await _su.apply(this,arguments);if(msg==="Standard instructions attached")notify(null,"Standard instructions uploaded for "+((ST.find(q=>q[0]===c)||[])[1]||c)+": "+nm);return r};
+ var _rf=rfUp;rfUp=async function(o,k,f){var nm=f&&f.name,r=await _rf.apply(this,arguments);if(msg==="Document attached")notify(null,"Reference document uploaded: "+nm);return r};
  var _ru=rsUp;rsUp=async function(file){var nm=file&&file.name,r=await _ru.apply(this,arguments);if(msg==="File uploaded")notify(null,"Uploaded to EIS User Guide resources: "+nm);return r}})();
 /*NFEND*/
 
