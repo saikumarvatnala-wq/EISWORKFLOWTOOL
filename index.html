@@ -149,6 +149,7 @@ textarea{width:100%;font-family:ui-monospace,Consolas,monospace;font-size:12.5px
 td.edt,td.edt input{font-weight:800}
 .lts{display:grid;gap:8px;margin:14px 0}.lts button{padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--tx);font-weight:600;text-align:left;cursor:pointer}.lts button.on{border-color:var(--acc);background:var(--accb)}
 .expw{position:relative;display:inline-block}.expm{position:absolute;right:0;top:100%;margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.18);z-index:30;min-width:160px;padding:4px;display:grid}.expm button{border:0;background:none;text-align:left;padding:9px 12px;border-radius:6px;color:var(--tx);cursor:pointer;font:inherit}.expm button:hover{background:var(--accb)}
+.amw{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:16px}.amb{position:absolute;inset:0;background:rgba(10,18,38,.55)}.amd{position:relative;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:24px 26px;width:min(420px,100%);box-shadow:0 18px 50px rgba(0,0,0,.4)}.amd h2{margin:0 0 8px;font-size:22px;font-weight:700}.amd p{margin:0 0 18px;color:var(--mut)}.amr{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
 @media print{.qe:hover{outline:0}}
 @media(max-width:900px){.dg{grid-template-columns:1fr}}
 @media print{aside,.noprint,.usr{display:none!important}.app{display:block}main{padding:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
@@ -366,7 +367,7 @@ async function enter(u,type){uid=u.id;busy=true;render();var p=await sb.from("pr
  prof=p.data;if(type){var rr=prof.role,okk=type==="cfd"?rr==="cfd":type==="air"?rr==="customer":rr!=="cfd"&&rr!=="customer";if(!okk){lerr="This account is not a "+LT.find(z=>z[0]===type)[1]+" account. Choose the correct login type.";busy=false;await sb.auth.signOut();role=null;prof=null;return render()}}role=prof.role==="customer"?"cust":"cfd";
  try{await loadAll()}catch(x){lerr=String(x.message||x);busy=false;await sb.auth.signOut();role=null;return render()}
  busy=false;view="dash";var o=me();if(o)sel=cur(o);render();loadNf()}
-async function logout(){await sb.auth.signOut();role=null;prof=null;O=[];RC={};rcEdit=false;CT=null;CTL=false;calEd=false;CE={};dstat="";GL=null;GLL=false;RS=null;RSL=false;rsEd="";REF=null;REFL=false;render()}
+async function logout(){await sb.auth.signOut();role=null;prof=null;O=[];addAsk="";RC={};rcEdit=false;CT=null;CTL=false;calEd=false;CE={};dstat="";GL=null;GLL=false;RS=null;RSL=false;rsEd="";REF=null;REFL=false;render()}
 async function tog(o,i,j,v){o.t[i][j]=v;var r;try{var tid=(TID[ST[i][0]]||[])[j];if(tid==null)throw new Error("task id not found for "+ST[i][0]+"."+(j+1));r=await sb.from("customer_tasks").update({done:v,done_by:uid,done_at:v?new Date().toISOString():null}).eq("customer_id",o.id).eq("task_id",tid).select()}catch(ex){r={error:{message:ex.message}}}if(!r.error&&(!r.data||!r.data.length))r={error:{message:"no row was updated (task row missing or no permission for your login)"}};if(r.error){o.t[i][j]=!v;msg="Could not save: "+r.error.message;render()}else if(v&&stt(o,i)[0]==="Complete")await freezeNow(o);render()}
 async function upl(o,i,file){var code=ST[i][0],path=o.id+"/"+code+"/"+Date.now()+"_"+file.name.replace(/[^\w.\-]/g,"_");
  msg="Uploading...";render();var u=await sb.storage.from("documents").upload(path,file);if(u.error){msg="Upload failed: "+u.error.message;return render()}
@@ -379,7 +380,12 @@ async function upd(o,fields,local){var r=await sb.from("customers").update(field
 async function addCust(){var g=id=>document.getElementById(id).value.trim(),sp=g("fsp"),s=PR.find(p=>p.id===sp);if(!g("fn")){msg="Enter a customer name";return render()}
  var r=await sb.from("customers").insert({name:g("fn"),icao:g("fi"),country:g("fc"),program:g("fpg"),aircraft:+g("fa")||0,contract_type:g("fo"),airframer_or_lessor:g("ft"),collins_flight_sens:g("fs2"),eis_date:g("fe")||null,start_date:g("fk")||iso(new Date()),specialist_id:sp||null,fsr_name:g("ffsr"),cfd_name:prof.name||prof.email}).select("id").single();
  if(r.error){msg="Could not save: "+r.error.message;return render()}var j0={};if(g("fst"))j0._status=g("fst");if(g("ft2"))j0.M6=g("ft2");if(g("frg"))j0._region=g("frg");if(r.data&&Object.keys(j0).length)await writeMd(r.data.id,j0);await loadAll();if(impQ.length){addD=toD(impQ.shift());msg="Customer added. Next customer from the file is filled in ("+impQ.length+" more after this one). Check it, then select Save customer.";view="add"}else{addD={};msg="Customer added";view="tasks"}render()}
-var addD={},impQ=[];
+var addD={},impQ=[],addAsk="";
+function addModal(){if(!addAsk||role!=="cfd")return"";var dup=addAsk==="dup";
+ return '<div class="amw"><div class="amb" data-a="addcl"></div><div class="amd" role="dialog" aria-modal="true" aria-labelledby="amt">'
+ +(dup?'<h2 id="amt">Check duplicate entry \u2013 declined</h2><p>This customer already exists, so a new entry was not started. Check the customer list for the existing record.</p><div class="amr"><button class="btn" data-a="addcl">OK</button></div>'
+ :'<h2 id="amt">Add customer</h2><p>Is this a new customer or an existing customer?</p><div class="amr"><button class="btn" data-a="addnew">New customer</button><button class="sm" style="padding:11px 16px" data-a="addex">Existing customer</button></div>')
+ +'</div></div>'}
 function toD(a){var D=q=>/^\d{4}-\d{2}-\d{2}$/.test(q||"")?q:"",p=PR.find(x=>x.email&&a[10]&&x.email.toLowerCase()===String(a[10]).toLowerCase()),rg=RG.find(z=>z.toLowerCase()===String(a[13]||"").toLowerCase());return{fn:a[0]||"",fi:a[1]||"",fc:a[2]||"",fpg:a[3]||"",fa:a[4]||"",fo:a[5]||"",ft:a[6]||"",fs2:a[7]||"",ft2:D(a[8]),fk:D(a[9]),fsp:p?p.id:"",ffsr:a[11]||"",fe:D(a[12]),frg:rg||""}}
 async function importC(){var rows=document.getElementById("imp").value.split(/\r?\n/).map(l=>l.split("\t").map(s=>s.trim())).filter(a=>a[0]);if(rows.length&&/^(customer )?name$/i.test(rows[0][0]))rows.shift();if(!rows.length){msg="Paste rows first";return render()}
  return importRows(rows)}
@@ -764,10 +770,14 @@ function render(){if(calEd)stashCal();var a=document.getElementById("app"),y=win
  if(role!=="cfd"&&(view==="ins"||view==="add"||view==="addm"))view="dash";if(role==="cust"&&(view==="rem"||view==="trk"))view="dash";var ttl={dash:"Skyline",tasks:"EIS Overview",cal:"EIS Customer Calendar",tdet:"EIS Overview",add:"Add customer",rc:"Report Card",rem:"Reminders",guide:"EIS User Guide",news:"Newsletter",trk:"EIS Trackers",addm:"Add engine model"}[view],b;
  if(view==="trk"&&role!=="cust")b=vTrk();else if(view==="tasks")b=vOut();else if(view==="cal")b=vCal();else if(view==="guide")b=vGuide();else if(view==="news")b=vNews();else if(view==="add"&&cf)b=vAdd();else if(view==="addm"&&cf&&o)b=vAddM(o);else if(!o)b='<div class="card">'+(cf?'No customers yet. Use Add customer in the left menu.':'No customers are assigned to you yet.')+'</div>';
  else b=view==="dash"?vDash(o):view==="tdet"?'<button class="sm" data-a="v" data-v="'+(TFL[tFrom]?tFrom:"tasks")+'" style="margin-bottom:10px">Back to '+(TFL[tFrom]||"EIS Overview")+'</button>'+vTasks(o):view==="rc"?vRc(o):view==="rem"?vRem():vDash(o);
- a.innerHTML='<div class="app'+(role==="cust"?" ro":"")+'"><aside><div class="brand">P&amp;WA</div>'+nv.map(x=>'<button class="ni'+(view===x[0]||(view==="tdet"&&x[0]==="tasks")?' on':'')+'" data-a="v" data-v="'+x[0]+'"><i aria-hidden="true">'+x[2]+'</i>'+x[1]+'</button>').join("")+'</aside><main><div class="top"><div><small>EIS Work Flow Tool <span style="font-size:11px;color:var(--mut);font-weight:400">version 2026.11.26</span></small><h1>'+ttl+'</h1></div><div class="usr">'+nfBell()+'<div><b>'+e(prof.name||prof.email)+'</b><span>'+(cf?(prof.role==="cfd"?"CFD":"EIS Specialist"):role==="cust"?"Airline customer (view only)":"EIS Specialist")+'</span></div><div class="av">'+e((prof.name||prof.email||"?").slice(0,2).toUpperCase())+'</div><button class="sm" data-a="out">Log out</button></div></div>'+b+'</main></div>'+(msg?'<div class="toast" role="status">'+e(msg)+'</div>':'')+nfPanel();
- window.scrollTo(0,y);var c2=document.querySelector(".mss,.stp,.cal");if(c2){c2.scrollLeft=sx;if(c2.classList.contains("cal"))c2.scrollTop=sy2}
+ a.innerHTML='<div class="app'+(role==="cust"?" ro":"")+'"><aside><div class="brand">P&amp;WA</div>'+nv.map(x=>'<button class="ni'+(view===x[0]||(view==="tdet"&&x[0]==="tasks")?' on':'')+'" data-a="v" data-v="'+x[0]+'"><i aria-hidden="true">'+x[2]+'</i>'+x[1]+'</button>').join("")+'</aside><main><div class="top"><div><small>EIS Work Flow Tool <span style="font-size:11px;color:var(--mut);font-weight:400">version 2026.11.26</span></small><h1>'+ttl+'</h1></div><div class="usr">'+nfBell()+'<div><b>'+e(prof.name||prof.email)+'</b><span>'+(cf?(prof.role==="cfd"?"CFD":"EIS Specialist"):role==="cust"?"Airline customer (view only)":"EIS Specialist")+'</span></div><div class="av">'+e((prof.name||prof.email||"?").slice(0,2).toUpperCase())+'</div><button class="sm" data-a="out">Log out</button></div></div>'+b+'</main></div>'+(msg?'<div class="toast" role="status">'+e(msg)+'</div>':'')+nfPanel()+addModal();
+ if(addAsk){var amf=document.querySelector(".amd .btn");if(amf)amf.focus()}window.scrollTo(0,y);var c2=document.querySelector(".mss,.stp,.cal");if(c2){c2.scrollLeft=sx;if(c2.classList.contains("cal"))c2.scrollTop=sy2}
  if(msg){var m=msg;setTimeout(()=>{if(msg===m){msg="";var t=document.querySelector(".toast");if(t)t.remove()}},2500)}}
 function act(x){var a=x.dataset.a,v=x.dataset.v,o=O[cid],i=+x.dataset.i,k=+x.dataset.k;
+ if(a==="v"&&v==="add"&&view!=="add"&&role==="cfd"){addAsk="ask";return render()}
+ if(a==="addnew"){addAsk="";addD={};impQ=[];editing=false;nfOpen=false;view="add";return render()}
+ if(a==="addex"){addAsk="dup";return render()}
+ if(a==="addcl"){addAsk="";return render()}
  if(a==="rsopn")return rsOpen();if(a==="rsdl")return rsOpen(true);if(a==="rsup"&&role==="cfd"){var rsf=document.getElementById("rsfile");if(rsf)rsf.click();return}
  if(a==="lt")return setLt(v);if(a==="expm"){expM=expM===v?"":v;return render()}if(a==="exp")return expo(x.dataset.k,v);if(a==="in")return login();if(a==="out")return logout();if(a==="forgot")return forgotPw();if(a==="newpw")return newPw();
  if(role==="cust"&&/^(ldel|lclr|rldel|rlclr|skadd|skedit|sksave|skdel|skcancel|skimgclear|unl|stdup|stddel|rcq|rcedit|rcsave|edit|esave|addc|imp|ver|rej|del|mreset|remmail|remteams|remcopy|addmodel|addmsave|caled|calsave)$/.test(a))return;if(a==="v"||a==="oc"||a==="o"){editing=false;rcEdit=false;calEd=false;CE={}}
@@ -791,7 +801,7 @@ function act(x){var a=x.dataset.a,v=x.dataset.v,o=O[cid],i=+x.dataset.i,k=+x.dat
  else if(a==="edit"){if(clk(o))msg="Revenue Service is completed, details are frozen";else editing=true}else if(a==="ecancel")editing=false;else if(a==="esave")return saveEdit();else if(a==="caled"){calEd=true;CE={}}else if(a==="calcancel"){calEd=false;CE={}}else if(a==="calsave")return saveCal();
  else return;render()}
 document.addEventListener("click",ev=>{if(expM&&!ev.target.closest(".expw")){expM="";render()}var x=ev.target.closest("[data-a]");if(!x||x.tagName==="SELECT"||x.tagName==="INPUT"||x.tagName==="TEXTAREA")return;act(x)});
-document.addEventListener("keydown",ev=>{if(ev.key==="Enter"&&ev.target.id==="pw"){login();return}if((ev.key==="Enter"||ev.key===" ")&&ev.target.getAttribute&&ev.target.getAttribute("role")==="button"){ev.preventDefault();act(ev.target)}});
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&addAsk){addAsk="";render();return}if(ev.key==="Enter"&&ev.target.id==="pw"){login();return}if((ev.key==="Enter"||ev.key===" ")&&ev.target.getAttribute&&ev.target.getAttribute("role")==="button"){ev.preventDefault();act(ev.target)}});
 document.addEventListener("change",ev=>{var x=ev.target,a=x.dataset.a,o=O[cid];
  if(a==="lt"){setLt(x.value);return}
  if(role==="cust"&&/^(skimg|stdfile|chk|file|prog|asg|sd|ed|tt|mdate|rclogo|cstat|sub|rffile|impfile|logv|rcv|gmodfile)$/.test(a))return;
@@ -905,17 +915,18 @@ var TRKS={
   {k:"cd",l:"Completed Date",y:"date"},
   {k:"ff",l:"File Format",y:"list",o:["PPT","Excel","Outlook","Mail","Word","PDF"]}]},
  sap:{t:"SAP Tracker",f:"_tracker_sap.json",c:[
-  {k:"d",l:"Date",y:"date"},
-  {k:"cu",l:"Customer"},
-  {k:"td",l:"SAP Request / Task"},
-  {k:"ds",l:"Description",w:1},
-  {k:"pr",l:"Priority",y:"sel",o:["PR1","PR2","PR3"]},
-  {k:"tg",l:"Target Date",y:"date"},
-  {k:"as",l:"Assigned To"},
-  {k:"rv",l:"Reviewed By"},
+  {k:"ct",l:"Customer Type",y:"list",o:["EIS"]},
+  {k:"cu",l:"EIS Customer"},
+  {k:"em",l:"Engine Model"},
+  {k:"pc",l:"Payer code"},
+  {k:"sc",l:"Sold to code",w:1},
+  {k:"sp",l:"SAP Codes",w:1},
+  {k:"pr",l:"Priority",y:"list",o:["Regular","Urgent"]},
   {k:"st",l:"Status",y:"sel",o:["","IN-PROGRESS","IN-REVIEW","COMPLETED"]},
+  {k:"d",l:"Date Initiated",y:"date"},
   {k:"cd",l:"Completed Date",y:"date"},
-  {k:"rm",l:"Remarks",w:1}]}
+  {k:"wf",l:"WF #"},
+  {k:"wb",l:"WF Initiated by"}]}
 };
 var TRK={tab:"eis",d:{eis:null,sap:null},ld:0,q:"",fs:"",sv:"",tm:0};
 async function loadTrk(){TRK.ld=1;var bad=false;
@@ -953,7 +964,7 @@ document.addEventListener("click",ev=>{var x=ev.target.closest("[data-trk]");if(
  if(a==="tab"){TRK.tab=x.dataset.v;TRK.q="";TRK.fs="";TRK.sv="";return render()}
  if(a==="retry"){TRK.ld=0;return render()}
  if(!R)return;
- if(a==="add"){var r={};TRKS[TRK.tab].c.forEach(c=>r[c.k]="");r.d=iso(new Date());r.pr="PR1";R.push(r);trkSave();return render()}
+ if(a==="add"){var r={};TRKS[TRK.tab].c.forEach(c=>r[c.k]="");r.d=iso(new Date());r.pr=TRK.tab==="sap"?"Regular":"PR1";R.push(r);trkSave();return render()}
  if(a==="del"){var i=+x.dataset.r;if(!confirm("Delete row "+(i+1)+"?"))return;R.splice(i,1);trkSave();return render()}
  if(a==="exp")return trkExp()});
 document.addEventListener("change",ev=>{var x=ev.target;if(!x.dataset||!x.dataset.trk||role==="cust")return;var a=x.dataset.trk,R=TRK.d[TRK.tab];
