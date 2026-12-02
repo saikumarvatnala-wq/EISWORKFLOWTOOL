@@ -160,7 +160,8 @@ td.edt,td.edt input{font-weight:800}
 .botfab.l{right:88px}.botfab svg{width:28px;height:28px}
 .botbox{position:fixed;right:20px;bottom:calc(88px + env(safe-area-inset-bottom,0px));width:min(380px,calc(100vw - 24px));height:min(520px,calc(100vh - 130px));background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.3);display:flex;flex-direction:column;overflow:hidden;z-index:51}
 .botbox.l{right:20px}
-.botbox.min{height:auto}.botbox.min .botlog,.botbox.min .botf{display:none}
+.botbox.min{height:auto}.botbox.min .botlog,.botbox.min .botf,.botbox.min .bcs{display:none}
+.bcs{padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--line)}.bcs select{width:100%;padding:8px 10px;border-radius:8px;font-size:14px}.bth{font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-top:6px}.bm small{display:block;font-size:11px;color:var(--mut);margin-bottom:2px}.bfb{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#d92d20;color:#fff;font:700 12px/20px sans-serif;text-align:center;padding:0 5px;font-style:normal}
 .both{display:flex;align-items:center;gap:8px;padding:12px 14px;background:var(--side);color:#e8b923;font-weight:600;text-transform:uppercase;letter-spacing:.02em}
 .both svg{width:20px;height:20px;flex:none}.both b{flex:1;font-weight:600}
 .both button{background:none;border:0;color:var(--acc);padding:2px 4px;line-height:1;font-size:22px;font-weight:700}
@@ -366,7 +367,7 @@ async function enter(u,type){uid=u.id;busy=true;render();var p=await sb.from("pr
  if(p.error){lerr="Could not load your profile: "+p.error.message;busy=false;await sb.auth.signOut();role=null;return render()}
  prof=p.data;if(type){var rr=prof.role,okk=type==="cfd"?rr==="cfd":type==="air"?rr==="customer":rr!=="cfd"&&rr!=="customer";if(!okk){lerr="This account is not a "+LT.find(z=>z[0]===type)[1]+" account. Choose the correct login type.";busy=false;await sb.auth.signOut();role=null;prof=null;return render()}}role=prof.role==="customer"?"cust":"cfd";
  try{await loadAll()}catch(x){lerr=String(x.message||x);busy=false;await sb.auth.signOut();role=null;return render()}
- busy=false;view="dash";var o=me();if(o)sel=cur(o);render();loadNf()}
+ busy=false;view="dash";var o=me();if(o)sel=cur(o);render();loadNf();loadBq()}
 async function logout(){await sb.auth.signOut();role=null;prof=null;O=[];addAsk="";RC={};rcEdit=false;CT=null;CTL=false;calEd=false;CE={};dstat="";GL=null;GLL=false;RS=null;RSL=false;rsEd="";REF=null;REFL=false;render()}
 async function tog(o,i,j,v){o.t[i][j]=v;var r;try{var tid=(TID[ST[i][0]]||[])[j];if(tid==null)throw new Error("task id not found for "+ST[i][0]+"."+(j+1));r=await sb.from("customer_tasks").update({done:v,done_by:uid,done_at:v?new Date().toISOString():null}).eq("customer_id",o.id).eq("task_id",tid).select()}catch(ex){r={error:{message:ex.message}}}if(!r.error&&(!r.data||!r.data.length))r={error:{message:"no row was updated (task row missing or no permission for your login)"}};if(r.error){o.t[i][j]=!v;msg="Could not save: "+r.error.message;render()}else if(v&&stt(o,i)[0]==="Complete")await freezeNow(o);render()}
 async function upl(o,i,file){var code=ST[i][0],path=o.id+"/"+code+"/"+Date.now()+"_"+file.name.replace(/[^\w.\-]/g,"_");
@@ -852,18 +853,40 @@ var BOT_FAQ=[
  {q:"How much time will it take to prepare draft IPA?",k:"time long prepare draft ipa hours nicole",a:"Within 48hrs of internal email Nicole will send draft IPA to internal contact."},
  {q:"Where can we collect the details of IPA ownership?",k:"where collect details ipa ownership owner",a:"WIS Skyline work instruction \"Gate 0-Seq 06000-Intellectual Property Agreement (IPA) provided to Customer\" has been updated with all details."}
 ];
-var BOT_NOMATCH="Sorry, I could not find an answer to that. Please pick one of the questions below",
- botSt="closed",botM=[],botDraft="",botEl=null;
+var BOT_NOMATCH="Sorry, I don't have the information you're looking for. Please choose a question from the list above or reach out to the EIS Specialist@@ for further assistance.",
+ botSt="closed",botM=[],botDraft="",botEl=null,BQ=[],BQS="",botCust="",botRp="";
+function botNm(){var sp=[];if(botCust)O.forEach(x=>{if(x.n===botCust&&x.sp){var pf=PR.find(z=>z.id===x.sp),nm=pf?nice(pf.name||""):"";if(nm&&sp.indexOf(nm)<0)sp.push(nm)}});return BOT_NOMATCH.replace("@@",sp.length?", "+sp.join(" / "):"")}
+function botCusts(){var n=[];vis().forEach(x=>{if(n.indexOf(x.n)<0)n.push(x.n)});return n.sort((a,b)=>a.localeCompare(b))}
+function bqOpen(c){return BQ.filter(q=>!q.r&&(c==null||q.c===c)).length}
+async function loadBq(){if(!role||!prof)return;var j=await readJ(NIL,"_botq.json",1);if(j===null)return;var it=Array.isArray(j.items)?j.items:[],sg=JSON.stringify(it);if(sg===BQS)return;BQS=sg;BQ=it;if(botSt!=="closed")botDraw(true);else botDraw()}
+async function bqWrite(fn){var j=await readJ(NIL,"_botq.json",1);if(j===null)return{error:{message:"could not read the queries"}};var it=Array.isArray(j.items)?j.items:[];fn(it);while(it.length>300){var k=it.findIndex(q=>q.r);if(k<0)break;it.splice(k,1)}var r=await writeJson(NIL,"_botq.json",{items:it});if(!r.error){BQ=it;BQS=JSON.stringify(it)}return r}
+async function botRoute(txt){botM.push({me:true,x:txt.slice(0,200)});botDraft="";
+ if(role!=="cust"){botM.push({me:false,x:botNm()});botDraw(true);return}
+ if(!botCust){botM.push({me:false,x:botNm()+"\n\nSelect your customer in the box at the top and ask again, and I will send your question to the EIS Specialist."});botDraw(true);return}
+ botM.push({me:false,x:botNm()});botM.push({me:false,x:"Sending your question to the EIS Specialist for "+botCust+"..."});botDraw(true);
+ var q={id:Date.now()+"-"+Math.random().toString(36).slice(2,6),c:botCust,q:txt.slice(0,500),by:prof.name||prof.email||"",ts:new Date().toISOString(),r:"",rb:"",rt:""};
+ var r=await bqWrite(it=>it.push(q));botM.pop();
+ botM.push({me:false,x:r.error?"I could not send your question to the EIS Specialist ("+r.error.message+")"+(ACCESS_EMAIL?". Please contact "+ACCESS_EMAIL+".":"."):"Your question was sent to the EIS Specialist for "+botCust+". The reply will appear in this chat."});botDraw(true)}
+async function botReply(txt){var id=botRp,rb=prof.name||prof.email||"EIS Specialist";botRp="";botDraft="";
+ var r=await bqWrite(it=>{var q=it.find(z=>z.id===id);if(q){q.r=txt.slice(0,1000);q.rb=rb;q.rt=new Date().toISOString()}});
+ if(r.error){botM.push({me:false,x:"Could not save the reply ("+r.error.message+")"})}botDraw(true)}
+function botThread(){if(!botCust)return"";var L=BQ.filter(q=>q.c===botCust);if(!L.length)return"";var sp=role!=="cust",h='<div class="bth">Questions for the EIS Specialist</div>';
+ L.forEach(q=>{h+='<div class="bm me">'+(sp?'<small>'+e(q.by||"")+' &middot; '+e((q.ts||"").slice(0,10))+'</small>':"")+e(q.q)+'</div>';
+  if(q.r)h+='<div class="bmr">'+BOT_ICO+'<div class="bm"><small>'+e(q.rb||"EIS Specialist")+'</small>'+e(q.r)+'</div></div>';
+  else if(sp)h+='<div class="bmr">'+(botRp===q.id?'<div class="bm">Replying. Type your answer below.</div><button type="button" class="sm" data-bot="rpx">Cancel</button>':'<button type="button" class="sm" data-bot="rp" data-id="'+e(q.id)+'">Reply</button>')+'</div>';
+  else h+='<div class="bmr">'+BOT_ICO+'<div class="bm">Waiting for the EIS Specialist to reply.</div></div>'});return h}
 var BOT_ICO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="3"/><path d="M8 20h8M12 18v2M9 10v1M15 10v1M9 14.5c1.8 1 4.2 1 6 0"/></svg>';
 function botFirst(){var n=nice((prof&&(prof.name||prof.email))||"");return n.split(" ")[0]||"there"}
 function botQs(){return '<div class="bqs"><span>Please select below questions</span>'+BOT_FAQ.map((f,i)=>'<button type="button" class="bq" data-bq="'+i+'">'+e(f.q)+'</button>').join("")+'</div>'}
 function botLogH(){var h='<div class="bmr">'+BOT_ICO+'<div class="bm">Hi, '+e(botFirst())+'! I am Bot</div></div>'+botQs();
  botM.forEach(m=>{h+=m.me?'<div class="bm me">'+e(m.x)+'</div>':'<div class="bmr">'+BOT_ICO+'<div class="bm">'+e(m.x)+'</div></div>'});
- return h}
+ return h+botThread()}
+function botSel(){var n=botCusts();if(botCust&&n.indexOf(botCust)<0)botCust="";if(!botCust&&role==="cust"&&n.length===1)botCust=n[0];
+ return '<div class="bcs"><select id="botcust" aria-label="Customer"><option value="">'+(role==="cust"?"Select your customer":"Select customer")+'</option>'+n.map(x=>{var c=role!=="cust"?bqOpen(x):0;return '<option value="'+e(x)+'"'+(x===botCust?' selected':'')+'>'+e(x)+(c?' ('+c+' open)':'')+'</option>'}).join("")+'</select></div>'}
 function botHtml(){if(!role)return"";var l=false,ic=botSt==="closed";
- var fab='<button type="button" class="botfab noprint'+(l?' l':'')+'" data-bot="toggle" aria-label="'+(ic?'Open help bot':'Close help bot')+'" aria-expanded="'+!ic+'">'+BOT_ICO+'</button>';
+ var fab='<button type="button" class="botfab noprint'+(l?' l':'')+'" data-bot="toggle" aria-label="'+(ic?'Open help bot':'Close help bot')+'" aria-expanded="'+!ic+'">'+BOT_ICO+(role!=="cust"&&bqOpen()?'<i class="bfb">'+bqOpen()+'</i>':"")+'</button>';
  if(ic)return fab;
- return '<div class="botbox noprint'+(l?'':' l')+(botSt==="min"?' min':'')+'" role="dialog" aria-label="Chat bot"><div class="both">'+BOT_ICO+'<b>Chat Bot</b><button type="button" data-bot="min" aria-label="'+(botSt==="min"?'Expand chat bot':'Minimize chat bot')+'">'+(botSt==="min"?'&#9633;':'&minus;')+'</button><button type="button" data-bot="close" aria-label="Close chat bot">&times;</button></div><div class="botlog" id="botlog" aria-live="polite">'+botLogH()+'</div><div class="botf"><input id="botin" type="text" placeholder="Type here" aria-label="Type your question" autocomplete="off" maxlength="200" value="'+e(botDraft)+'"><button type="button" data-bot="send" aria-label="Send"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2.5 21.5 23 12 2.5 2.5 2.5 10l14 2-14 2z"/></svg></button></div></div>'+fab}
+ return '<div class="botbox noprint'+(l?'':' l')+(botSt==="min"?' min':'')+'" role="dialog" aria-label="Chat bot"><div class="both">'+BOT_ICO+'<b>Chat Bot</b><button type="button" data-bot="min" aria-label="'+(botSt==="min"?'Expand chat bot':'Minimize chat bot')+'">'+(botSt==="min"?'&#9633;':'&minus;')+'</button><button type="button" data-bot="close" aria-label="Close chat bot">&times;</button></div>'+botSel()+'<div class="botlog" id="botlog" aria-live="polite">'+botLogH()+'</div><div class="botf"><input id="botin" type="text" placeholder="'+e(botRp?"Type your reply":"Type here")+'" aria-label="Type your question" autocomplete="off" maxlength="200" value="'+e(botDraft)+'"><button type="button" data-bot="send" aria-label="Send"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2.5 21.5 23 12 2.5 2.5 2.5 10l14 2-14 2z"/></svg></button></div></div>'+fab}
 function botDraw(keep){if(!botEl){botEl=document.createElement("div");botEl.id="botroot";document.body.appendChild(botEl)}
  var inp=document.getElementById("botin"),had=inp&&document.activeElement===inp;botEl.innerHTML=botHtml();
  var lg=document.getElementById("botlog");if(lg)lg.scrollTop=lg.scrollHeight;if((had||keep)&&botSt==="open"){var n=document.getElementById("botin");if(n)n.focus()}}
@@ -892,23 +915,24 @@ function botAnswer(t){
  var L=vis(),q=String(t);
  try{for(var r of DATA_RULES){if(r.re.test(q)){var a=r.run(L,q);if(a)return a}}}catch(x){return "Sorry, I could not read the data for that question. Try again, or rephrase it."}
  var f=botFaq(q);if(f)return f;
- if(/airways|airlines|airline|customer/i.test(q))return "I could not find that customer in the tool. Check the spelling or use the full name.";
- return BOT_NOMATCH+(ACCESS_EMAIL?" or contact "+ACCESS_EMAIL:"")+".";
+ return null;
 }
 function botFaq(t){var w=String(t).toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(x=>x.length>2&&STOP.indexOf(x)<0),best=-1,bs=0;
  BOT_FAQ.forEach((f,i)=>{var kw=(f.k+" "+f.q).toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/),s=0;w.forEach(x=>{if(kw.indexOf(x)>=0)s++});if(s>bs){bs=s;best=i}});
  return bs>=1&&best>=0?BOT_FAQ[best].a:null}
-function botAsk(txt,ans){txt=String(txt||"").trim();if(!txt)return;botM.push({me:true,x:txt.slice(0,200)});botM.push({me:false,x:ans!=null?ans:botAnswer(txt)});botM=botM.slice(-40);botDraft="";botDraw(true)}
-function botSync(){if(!role){if(botM.length||botSt!=="closed"){botM=[];botSt="closed";botDraft=""}}botDraw()}
+function botAsk(txt,ans){txt=String(txt||"").trim();if(!txt)return;if(botRp&&role!=="cust")return botReply(txt);var a=ans!=null?ans:botAnswer(txt);if(a===null)return botRoute(txt);botM.push({me:true,x:txt.slice(0,200)});botM.push({me:false,x:a});botM=botM.slice(-40);botDraft="";botDraw(true)}
+function botSync(){if(!role){if(botM.length||botSt!=="closed"||BQ.length){botM=[];botSt="closed";botDraft="";BQ=[];BQS="";botCust="";botRp=""}}botDraw()}
 (function(){var _r=render;render=function(){var r=_r.apply(this,arguments);botSync();return r}})();
 document.addEventListener("click",ev=>{var x=ev.target.closest("[data-bot]");if(!x)return;var a=x.dataset.bot;
- if(a==="toggle"){botSt=botSt==="closed"?"open":"closed";}
+ if(a==="toggle"){botSt=botSt==="closed"?"open":"closed";if(botSt==="open")loadBq()}else if(a==="rp"&&role!=="cust"){botRp=x.dataset.id}else if(a==="rpx"){botRp=""}
  else if(a==="min")botSt=botSt==="min"?"open":"min";else if(a==="close")botSt="closed";
  else if(a==="send"){var i0=document.getElementById("botin");return botAsk(i0&&i0.value)}
  botDraw()});
 document.addEventListener("click",ev=>{var q=ev.target.closest("[data-bq]");if(!q)return;var f=BOT_FAQ[+q.dataset.bq];if(f)botAsk(f.q,f.a)});
 document.addEventListener("keydown",ev=>{if(ev.target.id==="botin"){if(ev.key==="Enter"){ev.preventDefault();botAsk(ev.target.value)}else if(ev.key==="Escape"){botSt="closed";botDraw()}}});
 document.addEventListener("input",ev=>{if(ev.target.id==="botin")botDraft=ev.target.value});
+document.addEventListener("change",ev=>{if(ev.target.id==="botcust"){botCust=ev.target.value;botRp="";botDraw()}});
+setInterval(()=>{if(role&&prof)loadBq()},30000);
 
 /* ===== Trackers (EIS Daily Tracker + SAP Tracker) ===== */
 var TRKS={
